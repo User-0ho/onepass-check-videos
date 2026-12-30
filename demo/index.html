@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnePass Check 시연 영상 | 15조 조조</title>
+<meta name="description" content="OnePass Check 시연 영상. 가로 화면 20초 영상이 페이지를 열면 바로 재생된다. 항공편 등록부터 일정, 온라인 체크인, 수하물 비교, 저장과 공유까지 예시 여행으로 보여 준다.">
+<style>
+html,body{margin:0;height:100%;background:#0d1f2b}
+body{display:flex;align-items:center;justify-content:center}
+.film{position:relative;aspect-ratio:1920/1080;background:#000}
+video{display:block;width:100%;height:100%}
+.play{position:absolute;inset:0 0 84px;border:0;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.play:focus-visible{outline:3px solid #f28c3a;outline-offset:-6px}
+.sound{position:absolute;right:16px;top:16px;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:2px solid #fff;border-radius:24px;background:#b8430f;color:#fff;font:700 16px/1.2 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.sound:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.sound svg{width:20px;height:20px;flex:none}
+@media (min-aspect-ratio:1920/1080){.film{height:100vh;height:100dvh}}
+@media (max-aspect-ratio:1920/1080){.film{width:100vw}.sound{top:calc(100% + 16px);right:auto;left:50%;transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<div class="film">
+<video id="film" controls playsinline preload="auto" aria-label="OnePass Check 20초 시연 영상" poster="poster.jpg" src="film.mp4"></video>
+</div>
+<script>
+(function(){
+  var v=document.getElementById('film'),file=v.getAttribute('src'),tried=false,big,snd;
+  function drop(e){if(e&&e.parentNode)e.parentNode.removeChild(e)}
+  function button(cls,label,html,act){
+    var b=document.createElement('button');
+    b.type='button';b.className=cls;b.setAttribute('aria-label',label);b.innerHTML=html;b.onclick=act;
+    v.parentNode.appendChild(b);return b;
+  }
+  function play(){var p=v.play();return p&&p.then?p:Promise.resolve()}
+  // 소리를 켜고 처음부터 다시 보여 준다.
+  function withSound(){v.muted=false;try{v.currentTime=0}catch(e){}play().catch(function(){})}
+  // 열자마자 소리와 함께 재생한다. 브라우저가 막으면 소리 없이 재생하고 소리 버튼을 띄운다.
+  function start(){
+    v.muted=false;
+    play().catch(function(e){
+      if(e.name!=='NotAllowedError')return;
+      v.muted=true;
+      play().then(function(){
+        if(!v.muted||snd)return;
+        snd=button('sound','소리 켜고 처음부터 보기','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg>소리 켜고 처음부터 보기',withSound);
+      },function(){v.muted=false});
+    });
+  }
+  // 자동 재생이 모두 막히면 첫 화면의 큰 재생 버튼을 눌러 재생한다.
+  big=button('play','시연 영상 재생','',withSound);
+  v.addEventListener('playing',function(){drop(big)});
+  v.addEventListener('volumechange',function(){if(!v.muted)drop(snd)});
+  // 영상 파일을 바로 재생하지 못하는 브라우저에서는 전부 내려받은 뒤 재생한다.
+  v.addEventListener('error',function(){
+    if(tried)return;tried=true;
+    fetch(file).then(function(r){return r.blob()}).then(function(x){
+      v.src=URL.createObjectURL(new Blob([x],{type:'video/mp4'}));start();
+    }).catch(function(){});
+  });
+  start();
+})();
+</script>
+</body>
+</html>
